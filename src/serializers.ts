@@ -881,7 +881,10 @@ export class ModelSerializer<M = any> extends Serializer<M> {
     return names
   }
 
-  /** `[pk] + declared + model fields + forward relations` (DRF's default for `'__all__'`). */
+  /**
+   * `[pk] + declared + model fields + forward relations` (DRF's default for `'__all__'`). A composite primary key is
+   * left out (its member fields are listed like any other field); list `'pk'` explicitly for a read-only tuple.
+   */
   getDefaultFieldNames(declared: Record<string, Field>, model: any): string[] {
     const meta = model._meta
     const plain: string[] = []
@@ -892,13 +895,16 @@ export class ModelSerializer<M = any> extends Serializer<M> {
       else plain.push(f.name)
     }
     for (const f of meta.manyToMany) if (!f.hidden) relations.push(f.name)
-    return [...new Set([meta.pk.name, ...Object.keys(declared), ...plain, ...relations])]
+    const pk = meta.isCompositePk ? [] : [meta.pk.name]
+    return [...new Set([...pk, ...Object.keys(declared), ...plain, ...relations])]
   }
 
   /** Field class + kwargs for one model attribute (DRF's `build_field`). */
   buildField(sourceName: string, model: any, depth: number): BuiltField {
     const meta = model._meta
     const forward = meta.getForwardField(sourceName === 'pk' ? meta.pk.name : sourceName)
+    // A composite primary key is a read-only list of its members' values.
+    if (forward?.internalType === 'CompositePrimaryKey') return { cls: ReadOnlyField, kwargs: {} }
     if (forward && !forward.isRelation) return this.buildStandardField(sourceName, forward)
     if (forward?.isRelation) {
       return depth

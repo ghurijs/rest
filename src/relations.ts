@@ -1,5 +1,6 @@
 import {
   ValidationError as CoreValidationError,
+  ImproperlyConfigured,
   MultipleObjectsReturned,
   NoReverseMatch,
   ObjectDoesNotExist,
@@ -17,7 +18,15 @@ import {
   type JSONSchemaOptions,
 } from './fields'
 import { isHtmlInput } from './parsers'
-import { isManager, isModelInstance, isPromiseLike, isQuerySet, typeName } from './utils'
+import {
+  compositePkLookupMessage,
+  hasCompositePk,
+  isManager,
+  isModelInstance,
+  isPromiseLike,
+  isQuerySet,
+  typeName,
+} from './utils'
 
 /** Stand-in for a related object when only its pk is needed (DRF's `PKOnlyObject`). */
 export class PKOnlyObject {
@@ -358,6 +367,8 @@ export class HyperlinkedRelatedField extends RelatedField {
   /** URL of `obj`, or null for unsaved objects. */
   async getUrl(obj: any, viewName: string, request: any): Promise<string | null> {
     if (obj === null || obj === undefined) return null
+    if (this.lookupField === 'pk' && hasCompositePk(obj.constructor))
+      throw new ImproperlyConfigured(compositePkLookupMessage(this.constructor.name, obj.constructor))
     let lookupValue = obj[this.lookupField]
     if (isPromiseLike(lookupValue)) lookupValue = await lookupValue
     if (lookupValue === null || lookupValue === undefined || lookupValue === '') return null

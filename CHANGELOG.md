@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Composite primary keys (`@ghuri/orm` `CompositePrimaryKey`): `ModelSerializer` leaves the key out of `'__all__'`
+  (list `'pk'` for a read-only array); `getObject()` and hyperlinked fields that look objects up by `pk` throw
+  `ImproperlyConfigured` asking for a unique `lookupField` instead of answering 404.
+
 ## 0.1.0-alpha.2
 
 - **Behaviour change — throttle client IPs are safe by default.** `BaseThrottle.getIdent()` no longer reads
