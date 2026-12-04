@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.3
 
 - Composite primary keys (`@ghuri/orm` `CompositePrimaryKey`): `ModelSerializer` leaves the key out of `'__all__'`
   (list `'pk'` for a read-only array); `getObject()` and hyperlinked fields that look objects up by `pk` throw
