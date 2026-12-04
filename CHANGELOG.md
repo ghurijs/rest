@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.4
 
 - `ModelSerializer` no longer marks a field with a database default (`dbDefault`) as required, as in DRF 3.15:
-  the database fills an omitted value (needs `@ghuri/orm` with expression database defaults).
+  the database fills an omitted value (needs `@ghuri/orm` 0.1.0-alpha.11 or later, now the minimum).
 
 ## 0.1.0-alpha.3
 
