@@ -152,3 +152,17 @@ export function classAttr<T>(obj: object, name: string): T | undefined {
   if (v !== undefined) return v as T
   return (obj.constructor as any)?.[name] as T | undefined
 }
+
+/** Does this model use a composite primary key (`_meta.isCompositePk`, @ghuri/orm 0.1.0-alpha.9+)? */
+export function hasCompositePk(model: any): boolean {
+  return model?._meta?.isCompositePk === true
+}
+
+/** Message for a `pk` lookup on a model whose primary key is composite (URLs and lookups need one value). */
+export function compositePkLookupMessage(where: string, model: any): string {
+  const name = model?._meta?.objectName ?? 'the model'
+  return (
+    `${where} can't look up ${name} objects by 'pk': ${name} has a composite primary key, which has no single ` +
+    "URL value. Set 'lookupField' to a unique field."
+  )
+}

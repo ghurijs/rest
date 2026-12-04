@@ -7,7 +7,7 @@ import { APIResponse } from './response'
 import type { BaseSerializer, SerializerOptions } from './serializers'
 import { apiSettings } from './settings'
 import { status } from './status'
-import { isManager, isQuerySet } from './utils'
+import { compositePkLookupMessage, hasCompositePk, isManager, isQuerySet } from './utils'
 import { APIView } from './views'
 
 export type SerializerClass = new (opts?: any) => BaseSerializer
@@ -61,6 +61,8 @@ export class GenericAPIView extends APIView {
       )
     }
     const model = queryset.model
+    if (this.lookupField === 'pk' && hasCompositePk(model))
+      throw new ImproperlyConfigured(compositePkLookupMessage(`View ${this.constructor.name}`, model))
     const notFound = () => new NotFound(`No ${model?._meta?.objectName ?? 'object'} matches the given query.`)
     let value = this.kwargs[lookupUrlKwarg]
     const field = model?._meta?.getForwardField(
