@@ -1,4 +1,5 @@
 import { include, path } from '@ghuri/core'
+import { Model, CharField as ModelCharField, DateTimeField as ModelDateTimeField, Now } from '@ghuri/orm'
 import { describe, expect, it } from 'vitest'
 import {
   BooleanField,
@@ -110,6 +111,23 @@ describe('ModelSerializer field generation', () => {
     expect(f.editor).toMatchObject({ allowNull: true, required: false })
     expect(f.tags).toBeInstanceOf(ManyRelatedField)
     expect(f.tags).toMatchObject({ required: false, allowEmpty: true })
+  })
+
+  it('makes fields with a database default optional (DRF 3.15)', () => {
+    class Ticket extends Model({
+      title: new ModelCharField({ maxLength: 50 }),
+      status: new ModelCharField({ maxLength: 20, dbDefault: 'open' }),
+      openedAt: new ModelDateTimeField({ dbDefault: Now() }),
+    }) {
+      static Meta = { appLabel: 'restdbdefault' }
+    }
+    class TicketSerializer extends ModelSerializer<Ticket> {
+      static Meta = { model: Ticket, fields: ['title', 'status', 'openedAt'] }
+    }
+    const f = new TicketSerializer().fields
+    expect(f.title.required).toBe(true)
+    expect(f.status.required).toBe(false)
+    expect(f.openedAt.required).toBe(false)
   })
 
   it('supports exclude, properties, reverse relations, extraKwargs and readOnlyFields', () => {

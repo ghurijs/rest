@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `ModelSerializer` no longer marks a field with a database default (`dbDefault`) as required, as in DRF 3.15:
+  the database fills an omitted value (needs `@ghuri/orm` with expression database defaults).
+
 ## 0.1.0-alpha.3
 
 - Composite primary keys (`@ghuri/orm` `CompositePrimaryKey`): `ModelSerializer` leaves the key out of `'__all__'`
