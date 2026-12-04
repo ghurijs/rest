@@ -1,6 +1,6 @@
 {
   "name": "@ghuri/rest",
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.4",
   "description": "Ghuri REST framework: serializers, viewsets, routers, permissions, pagination, OpenAPI",
   "type": "module",
   "license": "MIT",
@@ -55,14 +55,14 @@
   },
   "peerDependencies": {
     "@ghuri/core": "^0.1.0-alpha.3",
-    "@ghuri/orm": "^0.1.0-alpha.0",
+    "@ghuri/orm": "^0.1.0-alpha.11",
     "hono": "^4.13.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.6",
     "@electric-sql/pglite": "^0.5.16",
     "@ghuri/core": "^0.1.0-alpha.3",
-    "@ghuri/orm": "^0.1.0-alpha.0",
+    "@ghuri/orm": "^0.1.0-alpha.11",
     "@types/node": "^24.0.0",
     "better-sqlite3": "^13.1.0",
     "esbuild": "^0.27.7",
