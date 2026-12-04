@@ -949,7 +949,9 @@ export class ModelSerializer<M = any> extends Serializer<M> {
       kwargs.readOnly = true
       return { cls, kwargs }
     }
-    if (modelField.hasDefault() || modelField.blank || modelField.null) kwargs.required = false
+    // A database default (`dbDefault`) fills an omitted value, as in DRF 3.15 (`has_db_default()`).
+    if (modelField.hasDefault() || modelField.dbDefault !== undefined || modelField.blank || modelField.null)
+      kwargs.required = false
     if (modelField.null) kwargs.allowNull = true
     if (
       modelField.blank &&
@@ -1036,7 +1038,8 @@ export class ModelSerializer<M = any> extends Serializer<M> {
       }
       if (relation.null) kwargs.allowNull = true
       if (kwargs.readOnly) return { cls, kwargs }
-      if (relation.hasDefault() || relation.blank || relation.null) kwargs.required = false
+      if (relation.hasDefault() || relation.dbDefault !== undefined || relation.blank || relation.null)
+        kwargs.required = false
       if (relation.validators?.length) kwargs.validators = [...relation.validators]
       if (relation.unique && !relation.manyToMany) {
         kwargs.validators = [
