@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.5
+
+- Hono 5: the `hono` peer and dev dependency is now `^5.0.0`, and `engines.node` is `>=22.12` (Hono 5 needs it). Apps
+  must upgrade `hono` with this release.
+
 ## 0.1.0-alpha.4
 
 - `ModelSerializer` no longer marks a field with a database default (`dbDefault`) as required, as in DRF 3.15:
