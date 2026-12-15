@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.7
 
 - **Automatic relation loading in lists** (Ghuri only, opt-in): with `REST_FRAMEWORK.AUTO_PREFETCH_RELATED: true`,
   a `ListSerializer` prefetches every relation its child serializer reads (nested serializers, many-related fields,
