@@ -247,7 +247,9 @@ export class PrimaryKeyRelatedField extends RelatedField {
   override async toRepresentation(value: any): Promise<unknown> {
     const pk = value?.pk
     if (this.pkField) return this.pkField.toRepresentation(pk)
-    return typeof pk === 'bigint' ? Number(pk) : pk
+    // A bigint key is never rounded: a number while it is safe, its decimal string beyond.
+    if (typeof pk === 'bigint') return Number.isSafeInteger(Number(pk)) ? Number(pk) : pk.toString()
+    return pk
   }
 
   override fieldSchema(): JSONSchema {

@@ -2,6 +2,7 @@ import { ValidationError as CoreValidationError, ImproperlyConfigured } from '@g
 import { MaxLengthValidator, MaxValueValidator, MinLengthValidator, MinValueValidator } from '@ghuri/orm'
 import { ErrorDetail, type ErrorDetailInput, nonFieldErrorsKey, ValidationError } from './exceptions'
 import {
+  BigIntegerField,
   BooleanField,
   CharField,
   ChoiceField,
@@ -945,6 +946,10 @@ export class ModelSerializer<M = any> extends Serializer<M> {
     }
     if (type === 'TextField' && !modelField.choices) kwargs.style = { baseTemplate: 'textarea.html' }
     if (type === 'JSONField') kwargs.style = { baseTemplate: 'textarea.html' }
+    // A 64-bit field in mode 'bigint' / 'string' (duck-typed: older @ghuri/orm has no mode) reads and writes
+    // exact decimal strings.
+    const bigMode = modelField.mode === 'bigint' || modelField.mode === 'string'
+    if (bigMode && cls === (IntegerField as unknown)) cls = BigIntegerField as unknown as FieldClass
     if (modelField.isAutoField || modelField.editable === false) {
       kwargs.readOnly = true
       return { cls, kwargs }
@@ -1017,12 +1022,20 @@ export class ModelSerializer<M = any> extends Serializer<M> {
       kwargs.viewName = detailViewName(relatedModel)
     }
     if (toMany) kwargs.many = true
+    // A 64-bit primary key in mode 'bigint' / 'string' (duck-typed: older @ghuri/orm has no mode) is an exact string.
+    const targetPk = relatedModel?._meta?.pk
+    if (
+      (targetPk?.mode === 'bigint' || targetPk?.mode === 'string') &&
+      (cls === (PrimaryKeyRelatedField as unknown) || cls.prototype instanceof PrimaryKeyRelatedField)
+    )
+      kwargs.pkField = new BigIntegerField()
     if (!reverse) {
       const toField = relation.toField
       if (toField && !relation.manyToMany) {
         cls = ctor.serializerRelatedToField
         kwargs.slugField = toField
         delete kwargs.viewName
+        delete kwargs.pkField
       }
       const limit = relation.limitChoicesTo
       if (limit && Object.keys(limit).length) kwargs.queryset = relatedModel._defaultManager.filter(limit)

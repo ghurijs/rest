@@ -801,6 +801,52 @@ function addRangeValidators(field: Field & { maxValue?: number | string; minValu
   }
 }
 
+const INT64_MIN = -(2n ** 63n)
+const INT64_MAX = 2n ** 63n - 1n
+
+/**
+ * A 64-bit integer beyond `Number.MAX_SAFE_INTEGER` (an ORM `BigIntegerField` / `BigAutoField` in `mode: 'bigint'`
+ * or `'string'`). Written as a decimal string, because JSON numbers past 2^53 lose precision in JavaScript clients
+ * (the convention of most JSON APIs); accepts a digit string, a safe integer or a `bigint`.
+ */
+export class BigIntegerField extends Field<string, string | number | bigint> {
+  static override defaultErrorMessages: Record<string, string> = {
+    invalid: 'A valid integer is required.',
+    max_value: 'Ensure this value is less than or equal to {max_value}.',
+    min_value: 'Ensure this value is greater than or equal to {min_value}.',
+    max_string_length: 'String value too large.',
+  }
+  maxValue: bigint
+  minValue: bigint
+  constructor(
+    opts: Omit<NumberFieldOptions, 'maxValue' | 'minValue'> & { maxValue?: unknown; minValue?: unknown } = {},
+  ) {
+    super(opts as NumberFieldOptions)
+    this.maxValue = opts.maxValue === undefined ? INT64_MAX : BigInt(String(opts.maxValue))
+    this.minValue = opts.minValue === undefined ? INT64_MIN : BigInt(String(opts.minValue))
+  }
+  override toInternalValue(data: unknown): string {
+    if (typeof data === 'string' && data.length > MAX_STRING_LENGTH) this.fail('max_string_length')
+    let n: bigint
+    if (typeof data === 'bigint') n = data
+    else if (typeof data === 'number') {
+      if (!Number.isSafeInteger(data)) return this.fail('invalid')
+      n = BigInt(data)
+    } else if (typeof data === 'string' && /^\s*[+-]?\d+(\.0*)?\s*$/.test(data)) {
+      n = BigInt(data.trim().replace(/\.0*$/, ''))
+    } else return this.fail('invalid')
+    if (n > this.maxValue) this.fail('max_value', { max_value: String(this.maxValue) })
+    if (n < this.minValue) this.fail('min_value', { min_value: String(this.minValue) })
+    return n.toString()
+  }
+  override toRepresentation(value: unknown): string {
+    return typeof value === 'bigint' ? value.toString() : BigInt(String(value)).toString()
+  }
+  override fieldSchema(): JSONSchema {
+    return { type: 'string', format: 'int64', pattern: '^-?\\d+$' }
+  }
+}
+
 export class IntegerField extends Field<number, number> {
   static override defaultErrorMessages: Record<string, string> = {
     invalid: 'A valid integer is required.',

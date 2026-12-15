@@ -11,6 +11,7 @@ const TYPE_LOOKUP: Array<[string, string]> = [
   ['EmailField', 'email'],
   ['RegexField', 'regex'],
   ['SlugField', 'slug'],
+  ['BigIntegerField', 'string'],
   ['IntegerField', 'integer'],
   ['FloatField', 'float'],
   ['DecimalField', 'decimal'],
