@@ -69,6 +69,12 @@ export interface RestFrameworkSettings {
   HTML_SELECT_CUTOFF_TEXT: string
   /** Testing (`APIClient`) */
   TEST_REQUEST_DEFAULT_FORMAT: 'json' | 'multipart' | 'form'
+  /**
+   * Ghuri: when `true`, a list serializer loads the relations its child reads for the whole list
+   * (`prefetchRelatedObjects`) before rendering it, so a nested author or tag list costs one query per relation
+   * instead of one per item. Default `false` (DRF's behaviour); DRF has no such setting.
+   */
+  AUTO_PREFETCH_RELATED: boolean
   [key: string]: unknown
 }
 
@@ -120,6 +126,7 @@ export function defaultSettings(): RestFrameworkSettings {
     HTML_SELECT_CUTOFF: 1000,
     HTML_SELECT_CUTOFF_TEXT: 'More than {count} items...',
     TEST_REQUEST_DEFAULT_FORMAT: 'multipart',
+    AUTO_PREFETCH_RELATED: false,
   }
   return defaultsCache
 }
