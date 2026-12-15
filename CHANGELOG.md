@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `BigIntegerField` serializer field: a 64-bit integer as an exact decimal string in JSON (JavaScript clients lose
+  digits of JSON numbers past 2^53); accepts digit strings, safe numbers and `bigint`, and checks the 64-bit range.
+  `ModelSerializer` uses it for ORM fields in `mode: 'bigint'` / `'string'`, and as the `pkField` of foreign keys and
+  many-to-many fields to such a primary key (`@ghuri/orm` with 64-bit modes; older releases are unaffected).
+- fix: `PrimaryKeyRelatedField` no longer rounds a `bigint` key: a number while it is safe, its digit string beyond.
+
 ## 0.1.0-alpha.5
 
 - Hono 5: the `hono` peer and dev dependency is now `^5.0.0`, and `engines.node` is `>=22.12` (Hono 5 needs it). Apps

@@ -44,6 +44,7 @@ export {
   ValidationError,
 } from './exceptions'
 export {
+  BigIntegerField,
   BooleanField,
   CharField,
   type CharFieldOptions,
