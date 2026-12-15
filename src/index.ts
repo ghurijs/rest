@@ -228,6 +228,7 @@ export {
   ListSerializer,
   ModelSerializer,
   type ModelSerializerMeta,
+  relationLookups,
   Serializer,
   type SerializerOptions,
 } from './serializers'

@@ -1,5 +1,11 @@
 import { ValidationError as CoreValidationError, ImproperlyConfigured } from '@ghuri/core'
-import { MaxLengthValidator, MaxValueValidator, MinLengthValidator, MinValueValidator } from '@ghuri/orm'
+import {
+  MaxLengthValidator,
+  MaxValueValidator,
+  MinLengthValidator,
+  MinValueValidator,
+  prefetchRelatedObjects,
+} from '@ghuri/orm'
 import { ErrorDetail, type ErrorDetailInput, nonFieldErrorsKey, ValidationError } from './exceptions'
 import {
   BigIntegerField,
@@ -635,9 +641,25 @@ export class ListSerializer<I = any> extends BaseSerializer<I> {
     if (isManager(items)) items = await items.all()
     else if (isQuerySet(items)) items = await items
     const list = Array.isArray(items) ? items : [...(items ?? [])]
+    const lookups = this.getPrefetchLookups(list)
+    if (lookups.length) await prefetchRelatedObjects(list, lookups)
     const out: any[] = []
     for (const item of list) out.push(await this.child.toRepresentation(item))
     return out
+  }
+
+  /**
+   * Ghuri: relations to load for the whole list before it is rendered (`prefetchRelatedObjects`), so each costs one
+   * query instead of one per item. Default: every relation the child serializer reads (`relationLookups()`), for
+   * two or more model instances of one class, when `REST_FRAMEWORK.AUTO_PREFETCH_RELATED` is `true` (default `false`). Relations the
+   * queryset already loaded (`selectRelated()` / `prefetchRelated()`) are kept. Override to change or return `[]`.
+   */
+  getPrefetchLookups(instances: any[]): string[] {
+    if (instances.length < 2 || !apiSettings.AUTO_PREFETCH_RELATED || !(this.child instanceof Serializer))
+      return []
+    const model = instances[0]?.constructor
+    if (!isModelInstance(instances[0]) || !instances.every((i) => i?.constructor === model)) return []
+    return relationLookups(this.child, model)
   }
 
   validate(attrs: any[]): MaybePromise<any[]> {
@@ -1323,3 +1345,57 @@ export class HyperlinkedModelSerializer<M = any> extends ModelSerializer<M> {
 }
 
 export { ManyRelatedField, RelatedField }
+
+/**
+ * The relations `serializer` reads from an instance of `model`, as `prefetchRelated()` lookups (`'author'`, `'tags'`,
+ * `'author__profile'`): followed through nested serializers and dotted sources (`source: 'author.name'`). A
+ * primary-key field of a foreign key needs no lookup (it reads `authorId`); method fields and other sources that are
+ * not relations add none.
+ */
+export function relationLookups(serializer: Serializer, model: any, prefix = '', depth = 0): string[] {
+  const out = new Set<string>()
+  if (depth > 10 || !model?._meta) return []
+  for (const field of serializer.readableFields) {
+    const nested =
+      field instanceof ListSerializer
+        ? field.child instanceof Serializer
+          ? field.child
+          : undefined
+        : field instanceof Serializer
+          ? field
+          : undefined
+    if (!field.sourceAttrs.length) {
+      if (nested) for (const l of relationLookups(nested, model, prefix, depth + 1)) out.add(l)
+      continue
+    }
+    let current = model
+    const path: string[] = []
+    let complete = true
+    let lastIsForeignKey = false
+    for (const attr of field.sourceAttrs) {
+      const meta = current?._meta
+      const f = meta?.getForwardField?.(attr)
+      const rel = f ? undefined : meta?.getRelatedObjectByAccessor?.(attr)
+      if (f && (f.manyToOne || f.oneToOne || f.manyToMany) && f.name === attr && f.relatedModel) {
+        current = f.relatedModel
+        lastIsForeignKey = !f.manyToMany
+      } else if (rel?.relatedModel) {
+        current = rel.relatedModel
+        lastIsForeignKey = false
+      } else {
+        complete = false
+        break
+      }
+      path.push(attr)
+    }
+    if (!path.length) continue
+    let lookup = path
+    // `PrimaryKeyRelatedField` of a foreign key reads the raw id: no query to save on the last step.
+    if (complete && lastIsForeignKey && field instanceof RelatedField && field.usePkOnlyOptimization())
+      lookup = path.slice(0, -1)
+    const joined = [prefix, lookup.join('__')].filter(Boolean).join('__')
+    if (lookup.length) out.add(joined)
+    if (complete && nested) for (const l of relationLookups(nested, current, joined, depth + 1)) out.add(l)
+  }
+  return [...out]
+}

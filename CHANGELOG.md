@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Automatic relation loading in lists** (Ghuri only, opt-in): with `REST_FRAMEWORK.AUTO_PREFETCH_RELATED: true`,
+  a `ListSerializer` prefetches every relation its child serializer reads (nested serializers, many-related fields,
+  dotted sources) before rendering two or more model instances, so a nested list costs one query per relation
+  instead of one per item. Relations the queryset loaded stay as they are. Off by default, as in DRF;
+  `getPrefetchLookups()` and `relationLookups()` change or show the lookups. Needs `@ghuri/orm`'s `prefetchRelatedObjects` (every release has it).
+
 ## 0.1.0-alpha.6
 
 - `BigIntegerField` serializer field: a 64-bit integer as an exact decimal string in JSON (JavaScript clients lose
